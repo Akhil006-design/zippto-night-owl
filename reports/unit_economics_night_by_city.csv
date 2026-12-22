@@ -1,0 +1,5 @@
+city,night_orders,night_enabled_stores,total_store_nights,zero_order_store_nights,net_revenue_inr,rider_costs_inr,packaging_costs_inr,night_store_costs_inr,contribution_margin_inr,contribution_margin_per_order_inr
+Hyderabad,5061,4,224,0,580268.83,293538.0,35427.0,515200.0,-263896.17,-52.14
+Gurugram,5239,4,224,0,590355.05,303862.0,36673.0,515200.0,-265379.95,-50.65
+Mumbai,8973,4,224,0,1014023.42,520434.0,62811.0,515200.0,-84421.58,-9.41
+Bengaluru,10070,4,224,0,1151934.28,584060.0,70490.0,515200.0,-17815.72,-1.77

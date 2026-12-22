@@ -1,0 +1,4 @@
+segment,orders,gmv_inr,discounts_inr,delivery_fees_inr,net_revenue_inr,rider_costs_inr,packaging_costs_inr,night_store_cost_allocated_to_orders_inr,night_store_cost_zero_order_nights_inr,night_store_costs_total_inr,contribution_margin_inr,contribution_margin_per_order_inr
+Night,29343,13940154.26,318078.94,339725.0,3336581.57,1701894.0,205401.0,2060800.0,0.0,2060800.0,-631513.43,-21.52
+Day,144383,83063651.18,1693106.82,2165745.0,20067264.76,5026270.0,1010681.0,0.0,0.0,0.0,14030313.76,97.17
+Total,173726,97003805.44,2011185.76,2505470.0,23403846.33,6728164.0,1216082.0,2060800.0,0.0,2060800.0,13398800.33,77.13

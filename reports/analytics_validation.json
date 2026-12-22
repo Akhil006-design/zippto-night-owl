@@ -1,0 +1,53 @@
+{
+  "stage_01_reconciliation": {
+    "raw_rows": 340249,
+    "raw_legacy_pos_utc_rows": 102224,
+    "test_legacy_pos_rows_removed": 254,
+    "non_test_legacy_pos_rows": 101970,
+    "legacy_pos_removed_by_dedup_preferring_app": 1852,
+    "post_dedup_legacy_pos_all_statuses": 100118,
+    "post_dedup_legacy_pos_cancelled_excluded": 2583,
+    "cleaned_legacy_pos_retained": 97535,
+    "cleaned_app_retained": 229451,
+    "legacy_missing_ist_offset": 0,
+    "app_missing_ist_offset": 0,
+    "stage_01_report_raw_utc_rows": 102224,
+    "stage_01_report_duplicate_rows_removed": 3685,
+    "reconciliation_explanation": "102,224 raw legacy_pos rows - 254 test rows = 101,970 non-test rows; - 1,852 duplicate rows removed when preferring app = 100,118 post-dedup legacy_pos rows (all statuses); - 2,583 CANCELLED legacy_pos rows excluded = 97,535 retained legacy_pos rows in orders_cleaned.csv."
+  },
+  "unit_economics_reconciliation": {
+    "launch_date_ist": "2026-09-28",
+    "max_order_date_ist": "2026-11-22",
+    "nights_since_launch": 56,
+    "night_enabled_stores": 16,
+    "total_applicable_store_nights": 896,
+    "active_store_nights_with_orders": 896,
+    "zero_order_store_nights": 0,
+    "night_store_cost_per_store_per_night_inr": 2300.0,
+    "allocated_order_store_cost_inr": 2060800.0,
+    "zero_order_store_cost_inr": 0.0,
+    "total_night_store_cost_inr": 2060800.0,
+    "reconciliation_difference_inr": 0.0
+  },
+  "experiment_meta": {
+    "control_assigned_users": 20902,
+    "free_delivery_assigned_users": 21098,
+    "control_night_orders": 13589,
+    "free_delivery_night_orders": 15754,
+    "control_rate": 0.650129,
+    "free_delivery_rate": 0.746706,
+    "absolute_diff": 0.096577,
+    "pct_lift": 14.85,
+    "ci_95_diff": [
+      0.06696,
+      0.126193
+    ],
+    "ci_95_pct_lift": [
+      10.3,
+      19.41
+    ],
+    "t_statistic": 6.3914,
+    "p_value": 1.6609750493178342e-10,
+    "statistically_significant_at_0_05": true
+  }
+}

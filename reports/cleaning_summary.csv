@@ -1,0 +1,9 @@
+stage,metric,rows_before,rows_affected,rows_after,decision
+01_raw_load,Raw orders loaded,340249,0,340249,Preserve raw datasets unmodified; standardize status/source_system casing.
+02_test_removal,Test orders removed (is_test=True),340249,917,339332,Remove test rows before deduplication.
+03_deduplication,Duplicate order_id rows removed,339332,3685,335647,Prefer app over legacy_pos; verify 0 timestamp and business-field conflicts.
+04_timestamp_ist,UTC legacy_pos rows converted to IST,335647,97535,335647,Keep app as IST; convert legacy_pos from UTC to Asia/Kolkata.
+05_city_normalization,City spellings normalized,335647,100931,335647,"Map BLR/Bangalore->Bengaluru, Bombay->Mumbai, Gurgaon->Gurugram, Hyd->Hyderabad."
+06_status_separation,Cancelled orders excluded from cleaned transactions,335647,8661,326986,Exclude CANCELLED; keep DELIVERED and negative-GMV REFUNDED separately.
+07_delivered_split,Delivered orders exported,326986,316981,316981,Export DELIVERED records to orders_delivered.csv.
+08_refund_split,Refund transactions exported,326986,10005,10005,Preserve negative-GMV refunds in refunds_cleaned.csv linked via parent_order_id.

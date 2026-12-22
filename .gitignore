@@ -1,0 +1,41 @@
+@'
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Raw challenge data - do not publish
+data/raw/*
+
+# Processed transaction-level data - do not publish
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated reports
+reports/generated/*
+!reports/generated/.gitkeep
+
+# Local configuration and secrets
+.env
+.streamlit/secrets.toml
+.vscode/
+.DS_Store
+
+# Local backup
+README_backup.md
+'@ | Set-Content .gitignore -Encoding utf8
+
+Write-Host "`n--- VERIFY IGNORE RULES ---"
+Get-Content .gitignore
+
+Write-Host "`n--- CHECK IMPORTANT FILES ---"
+Test-Path .\data\reference\global_cities.csv
+Test-Path .\data\reference\LOCATION_DIRECTORY_LICENSE.md
+Test-Path .\requirements.txt
+Test-Path .\dashboard\app.py
+
+Write-Host "`n--- CHECK GIT STATUS BEFORE INITIALIZATION ---"
+git status --short

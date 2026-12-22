@@ -1,0 +1,116 @@
+{
+  "raw_rows": 340249,
+  "raw_exact_duplicate_rows": 1133,
+  "raw_ist_timestamp_rows_app": 238025,
+  "raw_utc_timestamp_rows_legacy_pos": 102224,
+  "test_rows_removed": 917,
+  "duplicate_order_ids_found": 3685,
+  "duplicate_order_rows_removed": 3685,
+  "duplicate_groups_with_timestamp_mismatch": 0,
+  "duplicate_groups_with_business_field_mismatch": 0,
+  "city_variants_normalized": 100931,
+  "cancelled_rows_removed": 8661,
+  "unsupported_status_rows_removed": 0,
+  "cleaned_transaction_rows_delivered_plus_refunds": 326986,
+  "delivered_orders": 316981,
+  "refund_rows": 10005,
+  "refund_rows_with_matching_delivered_parent": 10005,
+  "refund_rows_without_matching_delivered_parent": 0,
+  "city_rows_normalized_or_canonical": 340249,
+  "canonical_city_counts_delivered": {
+    "Bengaluru": 107135,
+    "Gurugram": 56772,
+    "Hyderabad": 56044,
+    "Mumbai": 97030
+  },
+  "data_quality_checks": {
+    "missing_required_fields": 0,
+    "delivered_missing_delivered_minutes": 0,
+    "delivered_non_positive_gmv": 0,
+    "refund_non_negative_gmv": 0,
+    "negative_discount_rows": 0,
+    "negative_delivery_fee_rows": 0,
+    "non_positive_promised_minutes": 0,
+    "promo_code_null_rows": 269996,
+    "unmatched_customer_ids": 0,
+    "unmatched_store_ids": 0,
+    "unmatched_rider_ids": 0
+  },
+  "timestamp_timezone_rule": {
+    "app": "already IST; no offset applied",
+    "legacy_pos": "UTC converted to Asia/Kolkata"
+  },
+  "night_definition": "00:00 <= local IST hour < 04:00",
+  "cleaning_notes": [
+    "Test rows removed before deduplication.",
+    "Duplicate order IDs resolved by preferring app over legacy_pos; app timestamps are already IST.",
+    "Refund rows remain separate negative transactions and are linked using the -R suffix convention.",
+    "Cancelled rows excluded; delivered orders and refunds exported separately."
+  ],
+  "cleaning_summary_steps": [
+    {
+      "stage": "01_raw_load",
+      "metric": "Raw orders loaded",
+      "rows_before": 340249,
+      "rows_affected": 0,
+      "rows_after": 340249,
+      "decision": "Preserve raw datasets unmodified; standardize status/source_system casing."
+    },
+    {
+      "stage": "02_test_removal",
+      "metric": "Test orders removed (is_test=True)",
+      "rows_before": 340249,
+      "rows_affected": 917,
+      "rows_after": 339332,
+      "decision": "Remove test rows before deduplication."
+    },
+    {
+      "stage": "03_deduplication",
+      "metric": "Duplicate order_id rows removed",
+      "rows_before": 339332,
+      "rows_affected": 3685,
+      "rows_after": 335647,
+      "decision": "Prefer app over legacy_pos; verify 0 timestamp and business-field conflicts."
+    },
+    {
+      "stage": "04_timestamp_ist",
+      "metric": "UTC legacy_pos rows converted to IST",
+      "rows_before": 335647,
+      "rows_affected": 97535,
+      "rows_after": 335647,
+      "decision": "Keep app as IST; convert legacy_pos from UTC to Asia/Kolkata."
+    },
+    {
+      "stage": "05_city_normalization",
+      "metric": "City spellings normalized",
+      "rows_before": 335647,
+      "rows_affected": 100931,
+      "rows_after": 335647,
+      "decision": "Map BLR/Bangalore->Bengaluru, Bombay->Mumbai, Gurgaon->Gurugram, Hyd->Hyderabad."
+    },
+    {
+      "stage": "06_status_separation",
+      "metric": "Cancelled orders excluded from cleaned transactions",
+      "rows_before": 335647,
+      "rows_affected": 8661,
+      "rows_after": 326986,
+      "decision": "Exclude CANCELLED; keep DELIVERED and negative-GMV REFUNDED separately."
+    },
+    {
+      "stage": "07_delivered_split",
+      "metric": "Delivered orders exported",
+      "rows_before": 326986,
+      "rows_affected": 316981,
+      "rows_after": 316981,
+      "decision": "Export DELIVERED records to orders_delivered.csv."
+    },
+    {
+      "stage": "08_refund_split",
+      "metric": "Refund transactions exported",
+      "rows_before": 326986,
+      "rows_affected": 10005,
+      "rows_after": 10005,
+      "decision": "Preserve negative-GMV refunds in refunds_cleaned.csv linked via parent_order_id."
+    }
+  ]
+}

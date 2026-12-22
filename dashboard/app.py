@@ -1,6 +1,14 @@
 """Zippto Night Owl – Night Delivery Intelligence Platform (Streamlit App)."""
 from __future__ import annotations
 
+
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import datetime as dt
 import html
 from typing import Any

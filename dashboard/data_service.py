@@ -14,41 +14,172 @@ PROCESSED_DIR = ROOT_DIR / "data" / "processed"
 RAW_DIR = ROOT_DIR / "data" / "raw"
 LAUNCH_DATE = pd.Timestamp("2026-09-28").date()
 
-REQUIRED_FILES = [
+
+REQUIRED_REPORT_FILES = [
     REPORTS_DIR / "business_answers.csv",
     REPORTS_DIR / "unit_economics.csv",
     REPORTS_DIR / "unit_economics_night_by_city.csv",
     REPORTS_DIR / "experiment_analysis.csv",
     REPORTS_DIR / "experiment_weekly.csv",
     REPORTS_DIR / "analytics_validation.json",
+]
+
+PRIVATE_DATA_FILES = [
     PROCESSED_DIR / "orders_delivered.csv",
     PROCESSED_DIR / "refunds_cleaned.csv",
     RAW_DIR / "experiment_assignment.csv",
     RAW_DIR / "stores.csv",
     RAW_DIR / "cost_rider_by_hour.csv",
     RAW_DIR / "cost_sheet.json",
+    RAW_DIR / "orders.csv",
 ]
 
 DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
+DEMO_COST_SHEET = {
+    "gross_margin_on_goods": 0.22,
+    "packaging_cost_per_order": 7.0,
+    "night_store_cost_per_store_per_night_inr": 2300.0,
+    "notes": "Public demo assumptions. Interactive order-level metrics use synthetic demonstration records.",
+}
 
-@st.cache_data(show_spinner="Loading Stage 01 & Stage 02 datasets...")
-def load_dashboard_data() -> dict[str, Any]:
-    """Load precomputed Stage 02 reports and delivered/refund data without duplicating memory."""
-    missing = [str(p.relative_to(ROOT_DIR)) for p in REQUIRED_FILES if not p.exists()]
+
+def _load_aggregate_reports() -> dict[str, Any]:
+    missing = [
+        str(p.relative_to(ROOT_DIR))
+        for p in REQUIRED_REPORT_FILES
+        if not p.exists()
+    ]
     if missing:
-        raise FileNotFoundError(f"Missing required project files: {', '.join(missing)}")
+        raise FileNotFoundError(
+            f"Missing required aggregate reports: {', '.join(missing)}"
+        )
 
-    answers = pd.read_csv(REPORTS_DIR / "business_answers.csv")
-    ue_summary = pd.read_csv(REPORTS_DIR / "unit_economics.csv")
-    ue_city = pd.read_csv(REPORTS_DIR / "unit_economics_night_by_city.csv")
-    exp_summary = pd.read_csv(REPORTS_DIR / "experiment_analysis.csv")
-    exp_weekly = pd.read_csv(REPORTS_DIR / "experiment_weekly.csv")
-    validation = json.loads((REPORTS_DIR / "analytics_validation.json").read_text(encoding="utf-8"))
+    return {
+        "answers": pd.read_csv(REPORTS_DIR / "business_answers.csv"),
+        "ue_summary": pd.read_csv(REPORTS_DIR / "unit_economics.csv"),
+        "ue_city": pd.read_csv(REPORTS_DIR / "unit_economics_night_by_city.csv"),
+        "exp_summary": pd.read_csv(REPORTS_DIR / "experiment_analysis.csv"),
+        "exp_weekly": pd.read_csv(REPORTS_DIR / "experiment_weekly.csv"),
+        "validation": json.loads(
+            (REPORTS_DIR / "analytics_validation.json").read_text(encoding="utf-8")
+        ),
+    }
+
+
+def _build_demo_dashboard_data() -> dict[str, Any]:
+    """Create deterministic, non-identifiable records for public interaction."""
+    cities = {
+        "Bengaluru": "BEN",
+        "Mumbai": "MUM",
+        "Gurugram": "GUR",
+        "Hyderabad": "HYD",
+    }
+
+    stores_rows = []
+    for city, code in cities.items():
+        for number in range(1, 5):
+            stores_rows.append({
+                "store_id": f"DEMO-STORE-{code}-{number:02d}",
+                "city": city,
+                "night_enabled": True,
+            })
+    stores = pd.DataFrame(stores_rows)
+
+    rows = []
+    launch = pd.Timestamp("2026-09-28")
+
+    for day_index in range(56):
+        day = launch + pd.Timedelta(days=day_index)
+
+        for city_index, (city, code) in enumerate(cities.items()):
+            for order_index in range(36):
+                sequence = day_index * 144 + city_index * 36 + order_index + 1
+
+                # A deterministic mix of night and daytime orders.
+                is_night = ((order_index * 7 + day_index * 3 + city_index * 5) % 17) < 3
+                if is_night:
+                    hour = order_index % 4
+                else:
+                    hour = 10 + ((order_index * 3 + day_index + city_index) % 14)
+
+                minute = (order_index * 13 + day_index * 7 + city_index * 11) % 60
+                timestamp = (
+                    f"{day:%Y-%m-%d} {hour:02d}:{minute:02d}:00+05:30"
+                )
+
+                gmv = float(260 + ((sequence * 17) % 520))
+                discount = float((sequence * 3) % 55)
+                delivery_fee = float(15 + (sequence % 4) * 5)
+                promised = 30 if is_night else 35
+                delivered_minutes = promised + ((sequence * 7) % 19) - 5
+
+                rider_number = (order_index * 5 + day_index + city_index) % 24 + 1
+                store_number = (order_index + day_index) % 4 + 1
+
+                rows.append({
+                    "order_id": f"DEMO-ORDER-{sequence:06d}",
+                    "customer_id": f"DEMO-CUSTOMER-{(sequence * 7) % 5000:05d}",
+                    "store_id": f"DEMO-STORE-{code}-{store_number:02d}",
+                    "rider_id": f"DEMO-RIDER-{code}-{rider_number:02d}",
+                    "city": city,
+                    "created_at_ist": timestamp,
+                    "is_night": is_night,
+                    "gmv": gmv,
+                    "discount": discount,
+                    "delivery_fee": delivery_fee,
+                    "promised_minutes": promised,
+                    "delivered_minutes": delivered_minutes,
+                    "order_date": day.date(),
+                    "order_month": day.strftime("%Y-%m"),
+                    "order_week": int(day.isocalendar().week),
+                    "day_of_week": day.day_name(),
+                    "day_type": "Weekday" if day.dayofweek < 5 else "Weekend",
+                    "order_hour": hour,
+                    "segment": "Night" if is_night else "Day",
+                    "on_time": delivered_minutes <= promised,
+                    "delivery_perf": (
+                        "On-Time" if delivered_minutes <= promised else "Late"
+                    ),
+                    "rider_cost": float(58 if is_night else 38 + (hour % 5)),
+                    "packaging_cost": 7.0,
+                    "net_revenue": 0.22 * (gmv - discount) + delivery_fee,
+                    "experiment_group": (
+                        "control" if sequence % 2 == 0 else "free_delivery"
+                    ),
+                    "refund_gmv": (
+                        round(gmv * 0.25, 2) if sequence % 37 == 0 else 0.0
+                    ),
+                })
+
+    delivered = pd.DataFrame(rows)
+
+    return {
+        "stores": stores,
+        "cost_sheet": DEMO_COST_SHEET.copy(),
+        "delivered": delivered,
+    }
+
+
+@st.cache_data(show_spinner="Loading dashboard datasets...")
+def load_dashboard_data() -> dict[str, Any]:
+    """Load actual private data locally, or safe synthetic records in public deployment."""
+    data = _load_aggregate_reports()
+
+    missing_private = [p for p in PRIVATE_DATA_FILES if not p.exists()]
+
+    if missing_private:
+        demo = _build_demo_dashboard_data()
+        data.update(demo)
+        data["data_mode"] = "demo"
+        return data
 
     stores = pd.read_csv(RAW_DIR / "stores.csv")
     rider_costs = pd.read_csv(RAW_DIR / "cost_rider_by_hour.csv")
-    cost_sheet = json.loads((RAW_DIR / "cost_sheet.json").read_text(encoding="utf-8"))
+    cost_sheet = json.loads(
+        (RAW_DIR / "cost_sheet.json").read_text(encoding="utf-8")
+    )
+
     assignment = pd.read_csv(
         RAW_DIR / "experiment_assignment.csv",
         usecols=["customer_id", "experiment_group"],
@@ -70,6 +201,7 @@ def load_dashboard_data() -> dict[str, Any]:
             "order_id",
             "customer_id",
             "store_id",
+            "rider_id",
             "city",
             "created_at_ist",
             "is_night",
@@ -80,23 +212,38 @@ def load_dashboard_data() -> dict[str, Any]:
             "delivered_minutes",
         ],
     )
+
     dt = pd.to_datetime(delivered["created_at_ist"].str.slice(0, 10))
     delivered["order_date"] = dt.dt.date
     delivered["order_month"] = dt.dt.strftime("%Y-%m")
     delivered["order_week"] = dt.dt.isocalendar().week.astype(int)
     delivered["day_of_week"] = dt.dt.day_name()
-    delivered["day_type"] = dt.dt.dayofweek.lt(5).map({True: "Weekday", False: "Weekend"})
+    delivered["day_type"] = dt.dt.dayofweek.lt(5).map(
+        {True: "Weekday", False: "Weekend"}
+    )
     delivered["order_hour"] = delivered["created_at_ist"].str.slice(11, 13).astype(int)
     delivered["is_night"] = delivered["is_night"].astype(bool)
-    delivered["segment"] = delivered["is_night"].map({True: "Night", False: "Day"})
-    delivered["on_time"] = delivered["delivered_minutes"] <= delivered["promised_minutes"]
-    delivered["delivery_perf"] = delivered["on_time"].map({True: "On-Time", False: "Late"})
+    delivered["segment"] = delivered["is_night"].map(
+        {True: "Night", False: "Day"}
+    )
+    delivered["on_time"] = (
+        delivered["delivered_minutes"] <= delivered["promised_minutes"]
+    )
+    delivered["delivery_perf"] = delivered["on_time"].map(
+        {True: "On-Time", False: "Late"}
+    )
 
-    rider_map = dict(zip(rider_costs["hour"].astype(int), rider_costs["rider_cost_per_order"].astype(float)))
+    rider_map = dict(
+        zip(
+            rider_costs["hour"].astype(int),
+            rider_costs["rider_cost_per_order"].astype(float),
+        )
+    )
     delivered["rider_cost"] = delivered["order_hour"].map(rider_map)
     delivered["packaging_cost"] = float(cost_sheet["packaging_cost_per_order"])
     delivered["net_revenue"] = (
-        float(cost_sheet["gross_margin_on_goods"]) * (delivered["gmv"] - delivered["discount"])
+        float(cost_sheet["gross_margin_on_goods"])
+        * (delivered["gmv"] - delivered["discount"])
         + delivered["delivery_fee"]
     )
 
@@ -105,17 +252,13 @@ def load_dashboard_data() -> dict[str, Any]:
     delivered = delivered.merge(refund_by_order, on="order_id", how="left")
     delivered["refund_gmv"] = delivered["refund_gmv"].fillna(0.0)
 
-    return {
-        "answers": answers,
-        "ue_summary": ue_summary,
-        "ue_city": ue_city,
-        "exp_summary": exp_summary,
-        "exp_weekly": exp_weekly,
-        "validation": validation,
+    data.update({
         "stores": stores,
         "cost_sheet": cost_sheet,
         "delivered": delivered,
-    }
+        "data_mode": "real",
+    })
+    return data
 
 
 def apply_filters(

@@ -325,6 +325,16 @@ def main() -> None:
         st.info("Run Stage 01 (`python -m src.clean_data`) and Stage 02 (`python -m src.analytics`) first.")
         st.stop()
 
+    if data.get("data_mode") == "demo":
+        st.warning(
+            "**PUBLIC DEMO MODE** ? Interactive order-level charts, filters, "
+            "operational metrics and forecasts use synthetic demonstration records. "
+            "Historical business answers, unit economics and experiment reports "
+            "remain aggregate results from the original project dataset. "
+            "Synthetic records are not actual customer or order history. "
+            "Cancellation data is unavailable in this public demo.",
+        )
+
     delivered: pd.DataFrame = data["delivered"]
     ue_summary: pd.DataFrame = data["ue_summary"]
     ue_city: pd.DataFrame = data["ue_city"]
